@@ -10,12 +10,13 @@ CLAVE_LECTURA=solo-lectura                  # contraseña de práctica
 falla() { echo "$*" >&2; exit 1; }
 
 # psql corre dentro de la base, como administrador; ahí no pide contraseña
+# con -c va </dev/null: si no, se come lo que el alumno teclea mientras tanto
 sql() { docker exec -i "$CONTENEDOR" psql -U postgres -v ON_ERROR_STOP=1 -qtA "$@"; }
 
 estado() { docker inspect -f '{{.State.Status}}' "$CONTENEDOR" 2>/dev/null; }
 
 # hasta qué día va se anota en el comentario de la tabla: así lectura no ve ninguna tabla de más
-hasta() { sql -c "SELECT obj_description('ventas'::regclass)"; }
+hasta() { sql -c "SELECT obj_description('ventas'::regclass)" </dev/null; }
 
 prendida() {
   [ "$(estado)" = running ] || falla "La caja está apagada. Enciéndela con: bash ../tendalia-fuentes/caja.sh enciende"
@@ -49,7 +50,7 @@ enciende() {
     sleep 1
   done
 
-  if [ "$(sql -c "SELECT to_regclass('ventas') IS NULL")" = t ]; then
+  if [ "$(sql -c "SELECT to_regclass('ventas') IS NULL" </dev/null)" = t ]; then
     local primero
     primero=$(ls "$DATOS" | sed -n 's/^publicado=\(.*\)\.csv$/\1/p' | head -n 1)
     aplica "$DATOS/estado-inicial.sql" "$primero" \
