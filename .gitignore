@@ -1,0 +1,7 @@
+# lo que deja api.sh al correr
+api.falla
+api.falla.tmp
+api.llave
+api.log
+api.pid
+api.salida
